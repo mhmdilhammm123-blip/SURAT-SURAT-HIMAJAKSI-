@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arsip Surat</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1e5eff">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--tx:#161b2e;--mu:#6a7391;--pr:#1e5eff;--bd:#e1e6f2;--ok:#12805c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1220;--card:#181c30;--tx:#eceffa;--mu:#98a1c4;--bd:#272d4a;--pr:#6b93ff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1220;--card:#181c30;--tx:#eceffa;--mu:#98a1c4;--bd:#272d4a;--pr:#6b93ff;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--pr);color:#fff;padding:14px 16px;z-index:5}
+header h1{margin:0;font-size:18px}header small{opacity:.85}
+main{max-width:720px;margin:0 auto;padding:12px 14px 90px}
+.row{display:flex;gap:8px;align-items:center}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--pr);color:#fff;cursor:pointer}
+button.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+button.mic{padding:10px 12px;flex:none}button.mic.on{background:#d93025;animation:p 1s infinite}
+@keyframes p{50%{opacity:.5}}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0}
+.chip{flex:none;padding:7px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px}
+.chip.a{background:var(--pr);color:#fff;border-color:var(--pr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.no{font-weight:700;font-size:17px;color:var(--pr)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);color:var(--mu);margin-right:4px}
+.mu{color:var(--mu);font-size:13px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));border-radius:99px;padding:14px 20px;box-shadow:0 4px 14px #0004}
+.modal{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.o{display:flex}.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
+.fl{display:flex;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--bd);border-radius:10px;margin-top:6px;background:var(--card);align-items:center}
+iframe,.viewer img{width:100%;height:70vh;border:0;border-radius:10px;background:#fff;object-fit:contain}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:#222;color:#fff;padding:9px 14px;border-radius:10px;display:none;z-index:30;font-size:13px}
+</style></head><body>
+<header><h1>📁 Arsip Surat</h1><div class="row" style="justify-content:space-between"><small id="sub">Belum masuk</small><button class="g" id="out" hidden style="padding:5px 10px">Keluar</button></div></header>
+<main>
+<div class="row"><input id="q" type="search" placeholder="Cari nomor / perihal… atau ucapkan “surat nol nol tiga”"><button class="mic" id="qm" title="Cari dengan suara">🎤</button></div>
+<div class="chips" id="f1"></div><div class="chips" id="f2"></div>
+<div id="list"></div>
+</main>
+<button class="fab" id="add">＋ Tambah Surat</button>
+<div id="toast"></div>
+<div class="modal o" id="m3" style="align-items:center"><div class="sheet" style="border-radius:18px;max-width:420px;margin:14px"><h3 style="margin:0">Masuk Arsip Surat</h3><p class="mu">Data surat tersimpan di akunmu dan otomatis tersinkron ke semua perangkat.</p><label>Email</label><input id="em" type="email" autocomplete="username"><label>Kata sandi (min. 6 karakter)</label><input id="pw2" type="password" autocomplete="current-password"><div class="row" style="margin-top:14px"><button id="li" style="flex:1">Masuk</button><button class="g" id="su" style="flex:1">Daftar</button></div><p><a href="#" id="fg" class="mu">Lupa kata sandi?</a></p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="supabase-config.js"></script>
+
+
+<div class="modal" id="m1"><div class="sheet">
+<h3 style="margin:0">Tambah Surat</h3>
+<label>Jenis surat</label><select id="jenis"><option value="pengurus">Kepengurusan</option><option value="panitia">Kepanitiaan</option></select>
+<div id="pw" hidden><label>Kepanitiaan / kegiatan</label><div class="row"><select id="pan"></select><button class="g" id="np">＋ Baru</button></div></div>
+<label>Arah surat</label><select id="arah"><option value="masuk">Surat masuk</option><option value="keluar">Surat keluar</option></select>
+<label>Nomor urut (otomatis, boleh diubah — nomor sama boleh berisi banyak surat)</label><input id="no" inputmode="numeric">
+<label>Tanggal</label><input id="tgl" type="date">
+<label>Perihal</label><div class="row"><input id="per"><button class="mic" data-t="per">🎤</button></div>
+<label id="pl">Asal surat</label><div class="row"><input id="pihak"><button class="mic" data-t="pihak">🎤</button></div>
+<label>Keterangan</label><div class="row"><input id="ket"><button class="mic" data-t="ket">🎤</button></div>
+<label>File surat (PDF / dokumen / foto — bisa lebih dari satu)</label><input id="fl" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*">
+<div class="row" style="margin-top:16px"><button class="g" id="c1" style="flex:1">Batal</button><button id="sv" style="flex:2">Simpan</button></div>
+</div></div>
+
+<div class="modal" id="m2"><div class="sheet viewer"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b id="vt" style="word-break:break-all"></b><button class="g" id="vc">Tutup</button></div><div id="vb"></div></div></div>
+
+<script>
+const $=s=>document.querySelector(s),J={pengurus:'Kepengurusan',panitia:'Kepanitiaan'};
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let U=null,all=[],pans=[],pp=[],F1='semua',F2='semua';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+const pad=n=>String(n).padStart(3,'0');
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mergePans=()=>{pans=[...new Set([...pp,...all.map(s=>s.panitia).filter(Boolean)])].sort()};
+function AE(e){const m=(e.message||'').toLowerCase();if(m.includes('invalid login'))return 'Email atau kata sandi salah';if(m.includes('already registered'))return 'Email sudah terdaftar, silakan Masuk';if(m.includes('password'))return 'Kata sandi minimal 6 karakter';if(m.includes('confirm'))return 'Cek email untuk konfirmasi dulu';if(m.includes('fetch'))return 'Tidak ada koneksi internet';return e.message}
+$('#li').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw2').value});if(error)toast(AE(error))};
+$('#su').onclick=async()=>{const{data,error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw2').value});if(error)return toast(AE(error));if(!data.session)toast('Daftar berhasil. Cek email untuk konfirmasi, lalu Masuk.')};
+$('#fg').onclick=async e=>{e.preventDefault();const m=$('#em').value.trim();if(!m)return toast('Isi email dulu');const{error}=await sb.auth.resetPasswordForEmail(m,{redirectTo:location.href});toast(error?AE(error):'Tautan reset dikirim ke email')};
+$('#out').onclick=()=>confirm('Keluar dari akun?')&&sb.auth.signOut();
+async function load(){if(!U)return;const[a,b]=await Promise.all([sb.from('surat').select('*'),sb.from('panitia').select('name')]);
+if(a.error||b.error)return toast('Gagal memuat data (cek koneksi)');all=a.data;pp=b.data.map(x=>x.name);mergePans();render()}
+sb.auth.onAuthStateChange((_e,ses)=>{U=ses?ses.user:null;$('#m3').classList.toggle('o',!U);$('#out').hidden=!U;
+if(!U){all=[];pp=[];mergePans();$('#sub').textContent='Belum masuk';render();return}
+$('#sub').textContent=U.email;setTimeout(load,0)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+// Tampilan
+function chips(el,items,cur,cb){el.innerHTML='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(v===cur?' a':'');b.textContent=l;b.onclick=()=>cb(v);el.appendChild(b)})}
+function toNum(t){const w={nol:0,kosong:0,satu:1,dua:2,tiga:3,empat:4,lima:5,enam:6,tujuh:7,delapan:8,sembilan:9,sepuluh:10};
+let o='';for(const x of t.toLowerCase().split(/[\s,.-]+/)){if(/^\d+$/.test(x))o+=x;else if(x in w)o+=w[x]}return o}
+function render(){
+chips($('#f1'),[['semua','Semua'],['pengurus','Kepengurusan'],['panitia','Kepanitiaan']],F1,v=>{F1=v;F2='semua';render()});
+if(F1==='panitia')chips($('#f2'),[['semua','Semua panitia'],...pans.map(p=>[p,p])],F2,v=>{F2=v;render()});else $('#f2').innerHTML='';
+const q=$('#q').value.trim().toLowerCase(),qn=toNum(q);
+let r=all.filter(s=>(F1==='semua'||s.jenis===F1)&&(F2==='semua'||F1!=='panitia'||s.panitia===F2));
+if(q)r=r.filter(s=>(qn&&+qn===s.no)||[pad(s.no),s.perihal,s.pihak,s.ket,s.panitia].join(' ').toLowerCase().includes(q));
+r.sort((a,b)=>(a.jenis+a.panitia+a.arah).localeCompare(b.jenis+b.panitia+b.arah)||a.no-b.no||(a.created||0)-(b.created||0));
+$('#list').innerHTML=r.length?r.map(s=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="no">${pad(s.no)}</span><span class="mu">${esc(s.tgl)}</span></div>
+<div><span class="tag">${J[s.jenis]}${s.panitia?' · '+esc(s.panitia):''}</span><span class="tag">${s.arah==='masuk'?'Masuk':'Keluar'}</span></div>
+<div style="margin:6px 0"><b>${esc(s.perihal)||'(tanpa perihal)'}</b></div><div class="mu">${s.arah==='masuk'?'Dari':'Kepada'}: ${esc(s.pihak)||'-'}${s.ket?' · '+esc(s.ket):''}</div>
+<div class="row" style="margin-top:8px;flex-wrap:wrap">${s.files.map((f,i)=>`<button class="g" data-o="${s.id}|${i}">📄 ${esc(f.name.slice(0,22))}</button>`).join('')}<button class="g" data-d="${s.id}" style="margin-left:auto">🗑</button></div></div>`).join(''):'<p class="mu" style="text-align:center;margin-top:40px">Belum ada surat. Tekan “＋ Tambah Surat”.</p>';
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.d&&confirm('Hapus surat ini beserta filenya?')){const s=all.find(x=>x.id===b.dataset.d);
+await sb.storage.from('surat').remove(s.files.map(f=>f.path));const{error}=await sb.from('surat').delete().eq('id',s.id);toast(error?'Gagal menghapus':'Surat dihapus');load()}
+if(b.dataset.o){const[id,i]=b.dataset.o.split('|'),f=all.find(x=>x.id===id).files[i],t=f.type||'';
+const{data,error}=await sb.storage.from('surat').createSignedUrl(f.path,3600);if(error)return toast('Tidak bisa membuka file (cek koneksi)');const u=data.signedUrl;
+$('#vt').textContent=f.name;
+$('#vb').innerHTML=(t.startsWith('image/')?`<img src="${u}">`:t==='application/pdf'?`<iframe src="${u}"></iframe>`:'<p class="mu">Pratinjau tidak tersedia untuk jenis file ini.</p>')+`<p><a href="${u}" target="_blank" rel="noopener"><button>↗ Buka / unduh</button></a></p>`;$('#m2').classList.add('o')}}}
+$('#vc').onclick=()=>{$('#m2').classList.remove('o');$('#vb').innerHTML=''};
+$('#q').oninput=render;
+// Form
+function nextNo(){const j=$('#jenis').value,p=j==='panitia'?$('#pan').value:'',a=$('#arah').value;
+$('#no').value=pad(Math.max(0,...all.filter(s=>s.jenis===j&&(s.panitia||'')===p&&s.arah===a).map(s=>s.no))+1)}
+function fillPan(sel){$('#pan').innerHTML=pans.map(p=>`<option>${esc(p)}</option>`).join('')||'<option value="">(belum ada — tekan Baru)</option>';if(sel)$('#pan').value=sel}
+function sync(){$('#pw').hidden=$('#jenis').value!=='panitia';$('#pl').textContent=$('#arah').value==='masuk'?'Asal surat':'Tujuan surat';nextNo()}
+['jenis','arah','pan'].forEach(i=>$('#'+i).onchange=sync);
+$('#add').onclick=()=>{if(!U)return;['per','pihak','ket'].forEach(i=>$('#'+i).value='');$('#fl').value='';$('#tgl').value=new Date().toISOString().slice(0,10);fillPan();sync();$('#m1').classList.add('o')};
+$('#c1').onclick=()=>$('#m1').classList.remove('o');
+$('#np').onclick=async()=>{const n=(prompt('Nama kepanitiaan / kegiatan baru:')||'').trim();if(!n)return;const{error}=await sb.from('panitia').upsert({name:n},{ignoreDuplicates:true});if(error)return toast('Gagal menambah panitia');if(!pp.includes(n))pp.push(n);mergePans();fillPan(n);nextNo()};
+$('#sv').onclick=async()=>{const j=$('#jenis').value,p=j==='panitia'?$('#pan').value:'';
+if(j==='panitia'&&!p)return toast('Pilih atau buat kepanitiaan dulu');
+const no=parseInt($('#no').value,10);if(!no)return toast('Nomor surat belum valid');
+const fl=[...$('#fl').files];if(!fl.length)return toast('Pilih minimal satu file surat');
+const b=$('#sv');b.disabled=true;
+try{const id=crypto.randomUUID(),files=[];
+for(const f of fl){toast('Mengunggah '+f.name+'…');const path=`${U.id}/${id}/${Date.now()}_${f.name.replace(/[^\w.\-]/g,'_')}`;
+const{error}=await sb.storage.from('surat').upload(path,f,{contentType:f.type||'application/octet-stream'});if(error)throw error;files.push({name:f.name,type:f.type,path})}
+const{error}=await sb.from('surat').insert({id,jenis:j,panitia:p,arah:$('#arah').value,no,tgl:$('#tgl').value||null,perihal:$('#per').value.trim(),pihak:$('#pihak').value.trim(),ket:$('#ket').value.trim(),files,created:Date.now()});if(error)throw error;
+$('#m1').classList.remove('o');toast('Surat tersimpan ✔');load()}catch(e){toast('Gagal menyimpan: '+(e.message||e))}b.disabled=false};
+// Suara
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+function listen(btn,done){if(!SR)return toast('Browser ini belum mendukung suara. Coba Chrome atau Safari terbaru.');
+if(rec){rec.stop();return}
+rec=new SR();rec.lang='id-ID';rec.interimResults=false;btn.classList.add('on');
+rec.onresult=e=>done(e.results[0][0].transcript);
+rec.onerror=e=>toast(e.error==='not-allowed'?'Izin mikrofon ditolak':'Suara tidak terdengar, coba lagi');
+rec.onend=()=>{btn.classList.remove('on');rec=null};rec.start()}
+document.querySelectorAll('.mic[data-t]').forEach(b=>b.onclick=()=>listen(b,t=>{const i=$('#'+b.dataset.t);i.value=(i.value?i.value+' ':'')+t.charAt(0).toUpperCase()+t.slice(1)}));
+$('#qm').onclick=()=>listen($('#qm'),t=>{const n=toNum(t);$('#q').value=n?String(+n):t.replace(/^(cari\s+)?(nomor\s+|surat\s+)+/i,'');render();toast('Mencari: '+$('#q').value)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
